@@ -1,6 +1,6 @@
 **# README by Datatrans #**
 
-Codes have been changed to adapt PostgreSQL internal changes up to version 13.1:
+Codes have been changed to adapt PostgreSQL internal changes up to version 16.9:
 - No more relhasoids in pg_class.
 - No more cache_value, is_cycled, is_called in sequence object (since PostgreSQL 11).
 - No more adsrc in pg_attrdef, it should be calculated as pg_catalog.pg_get_expr(adbin, adrelid) instead.

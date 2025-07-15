@@ -266,8 +266,16 @@ bool pgConn::Initialize()
 		if (BackendMinimumVersion(9, 0))
 			sql += wxT("SET bytea_output=escape;\n");
 
-		sql += wxT("SELECT oid, pg_encoding_to_char(encoding) AS encoding, datlastsysoid\n")
-		       wxT("  FROM pg_database WHERE ");
+        if (BackendMinimumVersion(15, 0)) {
+
+       		sql += wxT("SELECT oid, pg_encoding_to_char(encoding) AS encoding, dattablespace AS datlastsysoid\n")
+			       wxT("  FROM pg_database WHERE ");
+
+        } else {
+
+			sql += wxT("SELECT oid, pg_encoding_to_char(encoding) AS encoding, datlastsysoid\n")
+			       wxT("  FROM pg_database WHERE ");
+        }
 
 		if (save_oid)
 			sql += wxT("oid = ") + NumToStr(save_oid);
