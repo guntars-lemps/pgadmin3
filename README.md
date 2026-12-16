@@ -1,21 +1,32 @@
 **# README by Datatrans #**
 
-This version contains fixes fro Apple MacOS with M2 chipset (Build tested on Sonoma 14.1 version)
-- includes fixes for VxWidgets 3.2
-- includes fix for arm64 architecture
+This version contains fixes for Apple macOS on Apple Silicon (build tested on an M2 with Sonoma 14.1)
+- includes fixes for wxWidgets 3.2
+- includes fixes for the arm64 architecture
 
-**Typical configure & build for M2 MacOS**
+**Typical configure & build for M2 macOS**
 ```
-$ ./configure --with-wx-version=3.2  --with-arch-arm64 --enable-appbundle --with-pgsql=<path to postgres> --with-libssl-prefix=<path to openssl lib>
+$ ./configure --with-wx-version=3.2 --with-arch-arm64 --enable-appbundle --with-pgsql=<path to postgres> --with-libssl-prefix=<path to openssl lib>
 $ make
-$ sudo make install
+$ make install
+$ sh pkg/mac/create-dmg.sh
 ```
+- `make install` creates `pgAdmin3.app` in the root of the source tree, copies the wxWidgets, libpq and OpenSSL libraries into it and signs it ad hoc. With `--enable-appbundle` do not run it with `sudo`: the files it creates in the source tree would belong to root and later builds without `sudo` would fail.
+- `pkg/mac/create-dmg.sh` is optional and creates `pgAdmin3.dmg` from `pgAdmin3.app`.
 
-Codes have been changed to adapt PostgreSQL internal changes up to version 16.9:
+**Linux and Windows**
+
+The source can also be built on Linux (and other unix variants) and on Windows. See INSTALL for the instructions for all platforms.
+
+Codes have been changed to adapt PostgreSQL internal changes up to version 18.x:
 - No more relhasoids in pg_class.
 - No more cache_value, is_cycled, is_called in sequence object (since PostgreSQL 11).
 - No more adsrc in pg_attrdef, it should be calculated as pg_catalog.pg_get_expr(adbin, adrelid) instead.
 - Declarative Table Partitioning DDL.
+- No more datlastsysoid in pg_database (since PostgreSQL 15).
+- attstattarget in pg_attribute is NULL for the default statistics target (since PostgreSQL 17).
+- MAINTAIN privilege on tables and views (since PostgreSQL 17).
+- NOT NULL constraints are stored in pg_constraint (since PostgreSQL 18).
 
 
 **# pgAdmin3 LTS by BigSQL README #**

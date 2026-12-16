@@ -4,6 +4,22 @@ Installing pgAdmin from source
 This document describes how to build pgAdmin from source on *nix, Mac and 
 Windows.
 
+wxWidgets versions
+------------------
+
+The source was written for wxWidgets 2.8 and has been adapted to wxWidgets
+3.x. Which version is used depends on the platform:
+
+- On *nix and Mac, configure looks for wxWidgets 2.8 by default. To build
+  against another version, pass it to configure in major.minor format, e.g.
+  ./configure --with-wx-version=3.2
+- On Windows, the Visual C++ solution selects the wxWidgets version by build
+  configuration: "Debug" and "Release" link the wxWidgets 2.8 libraries,
+  "Debug (3.0)" and "Release (3.0)" link 3.0, and "Debug (3.2)" and
+  "Release (3.2)" link 3.2. The 3.2 configurations are copies of the 3.0 ones
+  with the library names changed and have not been built yet.
+- The Mac build is tested with wxWidgets 3.2 only.
+
 Linux, FreeBSD, Solaris and other unix variants
 -----------------------------------------------
 
@@ -59,79 +75,76 @@ Building:
    configure script cannot find, you may specify their locations on the command
    line. See the configure help (./configure --help) for details.
 
+   To build against wxGTK 3.x instead of 2.8, add --with-wx-version=3.x (for
+   example --with-wx-version=3.2) to the configure command. wxWidgets 3.x has
+   no separate contrib modules, so that part of step 3 does not apply.
+
      
    
 Mac OS X
 --------
 
+These instructions are for this fork on current macOS (tested on an Apple
+Silicon Mac with macOS 14.1, wxWidgets 3.2.4 and the PostgreSQL 11 client
+libraries). The original instructions for wxMac 2.8 no longer apply.
+
 You will need:
 
-- A modern development environment: 
-
-    - XCode 2.0 or above
-    - GNU automake 1.9 or above.
-    - GNU autoconf 2.59 or above.
-
-- wxMac 2.8.x from http://www.wxwidgets.org/
-- libxml2 2.6.18 or above from http://www.xmlsoft.org/
-- libxslt 1.1.x or above from http://www.xmlsoft.org/
-- PostgreSQL 8.4 or above from http://www.postgresql.org/
-- Sphinx 1.0 or above from http://sphinx.pocoo.org/
+- Xcode with its command line tools.
+- GNU automake and autoconf (only if you need to run the bootstrap script).
+- wxWidgets 3.2.x from http://www.wxwidgets.org/, built for Cocoa as Unicode
+  shared libraries.
+- libxml2 and libxslt. The versions in the macOS SDK are used by default.
+- The PostgreSQL client libraries and programs (libpq, pg_dump, pg_dumpall,
+  pg_restore, psql) from http://www.postgresql.org/
+- OpenSSL.
+- Sphinx from http://www.sphinx-doc.org/ (optional, only to build the
+  documentation).
 
 Building:
 
-1) Install libxml2 and libxslt per the instructions included with them into a 
-   non-system location. The default versions included with OS X Panther and 
-   Tiger are too old and will not work correctly with pgAdmin.
-   
-2) Install PostgreSQL per the instructions included. It is recommended that you
-   build with OpenSSL support, using the --with-openssl configure option.
-   
-3) Unpack the wxMac tarball to a convenient location, and build and install it
-   as follows:
-   
-     cd /path/to/wxMac/source/
-     ./configure --with-mac --enable-gtk2 --enable-unicode
-     make
-     sudo make install
+1) Install wxWidgets, PostgreSQL and OpenSSL. wx-config must be in your PATH,
+   or pass the wxWidgets installation directory to configure using
+   --with-wx.
 
-     # Install wxWidgets contrib modules.
-     cd contrib/
-     make
-     sudo make install
-	
-   Note: You may also pass the --enable-universal_binary option to configure to
-   build a Universal binary. This will also require a Universal build of 
-   PostgreSQL's libpq library.
-   
-   A script is included in the pgAdmin source tarball 
-   (xtra/wx-build/build-wxmac) which will install a Universal build ofwxWidgets 
-   in each combination of shared/static/debug/release builds for you.
-   
-4) Unpack the pgAdmin tarball to a convenient location, and build and install it 
-   as follows:
-   
+2) Configure, build and install pgAdmin as follows:
+
      bash bootstrap	# Required only if building from a GIT checkout
-     ./configure --enable-appbundle
+     ./configure --with-wx-version=3.2 --with-arch-arm64 --enable-appbundle \
+         --with-pgsql=/path/to/postgresql \
+         --with-libssl-prefix=/path/to/openssl
      make all
      make install
-	 
-   This final step will build an OSX appbundle called pgAdmin3.app in the root 
-   of your source tree. As this can take a minute or two, the 
-   pkg/mac/debug-bundle.sh script may be used to build a non-relocatable 'fake' 
-   appbundle using symbolic links directly to the executable files. This 
-   appbundle is called pgAdmin3-debug.app, and doesn't need to be rebuilt when 
-   pgAdmin is recompiled.
-   
-   If any of the prerequisite components are installed in locations that the 
+
+   Use --with-arch-x86_64 instead of --with-arch-arm64 on an Intel Mac.
+
+   The final step builds an OSX appbundle called pgAdmin3.app in the root of
+   your source tree. It copies pg_dump, pg_dumpall, pg_restore and psql from
+   the PostgreSQL installation given to configure into the appbundle, copies
+   all non-system libraries the programs need into Contents/Frameworks and
+   signs the appbundle ad hoc, as Apple Silicon does not run unsigned code.
+
+   Do not run "make install" with sudo. Nothing is installed outside the
+   source tree, and files created by root would make later builds without
+   sudo fail.
+
+   If any of the prerequisite components are installed in locations that the
    configure script cannot find, you may specify their locations on the command
    line. See the configure help (./configure --help) for details.
 
-4) After building pgAdmin, you will need to build an application bundle in
-   order to launch the application.  One way to do this is to execute the
-   script pkg/mac/debug-bundle.sh; you can then launch pgAdmin using the open
-   command (e.g. open pgAdmin3-Debug.app).
-   
+3) To build a disk image, run the following in the root of your source tree
+   after "make install":
+
+     sh pkg/mac/create-dmg.sh
+
+   This creates pgAdmin3.dmg containing pgAdmin3.app.
+
+4) As "make install" can take a minute or two, the pkg/mac/debug-bundle.sh
+   script may be used to build a non-relocatable 'fake' appbundle using
+   symbolic links directly to the executable files. This appbundle is called
+   pgAdmin3-Debug.app, and doesn't need to be rebuilt when pgAdmin is
+   recompiled.
+
 Windows
 -------
 
@@ -182,6 +195,12 @@ Building:
    
 6) Start Visual C++ and load the pgAdmin solution file. Build the required 
    targets.
+
+   Choose the build configuration that matches your wxWidgets version (see
+   "wxWidgets versions" at the top of this file). The build-wxmsw.bat script
+   in step 2 is written for wxWidgets 2.8; for wxWidgets 3.x build the wxMSW
+   DLLs (Unicode, including the stc and aui libraries) as described in the
+   wxWidgets documentation.
 
 7) To run the resulting executable, you'll need to copy all of the
    prerequisite DLLs from the wxWidgets and PostgreSQL installations and the 
