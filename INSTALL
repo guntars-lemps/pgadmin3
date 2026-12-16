@@ -85,7 +85,7 @@ Mac OS X
 --------
 
 These instructions are for this fork on current macOS (tested on an Apple
-Silicon Mac with macOS 14.1, wxWidgets 3.2.4 and the PostgreSQL 11 client
+Silicon Mac with macOS 14.1, wxWidgets 3.2.4 and the PostgreSQL 18 client
 libraries). The original instructions for wxMac 2.8 no longer apply.
 
 You will need:
@@ -117,6 +117,17 @@ Building:
      make install
 
    Use --with-arch-x86_64 instead of --with-arch-arm64 on an Intel Mac.
+
+   libpq and pgAdmin must use the same OpenSSL installation, and libpq must
+   have been built for it. A libpq built for an older OpenSSL can crash on
+   every SSL connection (seen with a PostgreSQL 11 libpq from 2023 and
+   OpenSSL 3.6). If another OpenSSL is found first, e.g. in /usr/local/lib,
+   put the right one in front with LDFLAGS. With MacPorts for example:
+
+     LDFLAGS="-L/opt/local/libexec/openssl3/lib" ./configure \
+         --with-wx-version=3.2 --with-arch-arm64 --enable-appbundle \
+         --with-pgsql=/opt/local/lib/postgresql18 \
+         --with-libssl-prefix=/opt/local/libexec/openssl3
 
    The final step builds an OSX appbundle called pgAdmin3.app in the root of
    your source tree. It copies pg_dump, pg_dumpall, pg_restore and psql from

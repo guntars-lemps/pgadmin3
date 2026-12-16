@@ -1,3 +1,7 @@
 ./configure --with-wx-version=3.2 --enable-appbundle --with-arch-arm64
 
 ./configure --with-wx-version=3.2 --enable-appbundle --with-pgsql=/opt/homebrew/Cellar/postgresql@11/11.22/
+
+# The postgresql@11 line above builds an app that crashes on SSL connections
+# (that libpq does not work with the current OpenSSL). Use MacPorts instead:
+LDFLAGS="-L/opt/local/libexec/openssl3/lib" ./configure --with-wx-version=3.2 --enable-appbundle --with-pgsql=/opt/local/lib/postgresql18 --with-libssl-prefix=/opt/local/libexec/openssl3 --with-arch-arm64

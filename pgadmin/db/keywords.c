@@ -24,11 +24,17 @@
 
 #include "postgres.h"
 #include "parser/keywords.h"
+#include <pg_config.h>
 
 /*
  * List of (keyword-name, keyword-token-value) pairs.
  */
+/* The keyword list has a fourth column (bare label) since PostgreSQL 14 */
+#if PG_VERSION_NUM >= 140000
+#define PG_KEYWORD(a,b,c,d) {a,c},
+#else
 #define PG_KEYWORD(a,b,c) {a,c},
+#endif
 const ScanKeyword ScanKeywords[] = {
 #include <parser/kwlist.h>
 };

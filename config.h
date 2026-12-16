@@ -140,7 +140,7 @@
 #define PACKAGE_NAME "pgadmin3"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "pgadmin3 1.23.0b"
+#define PACKAGE_STRING "pgadmin3 1.24.0"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "pgadmin3"
@@ -149,7 +149,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "1.23.0b"
+#define PACKAGE_VERSION "1.24.0"
 
 /* Define to 1 if you have the ANSI C header files. */
 #define STDC_HEADERS 1
@@ -158,7 +158,7 @@
 #define TIME_WITH_SYS_TIME 1
 
 /* Version number of package */
-#define VERSION "1.23.0b"
+#define VERSION "1.24.0"
 
 /* Define to empty if `const' does not conform to ANSI C. */
 /* #undef const */

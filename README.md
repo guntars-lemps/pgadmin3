@@ -14,6 +14,10 @@ $ sh pkg/mac/create-dmg.sh
 - `make install` creates `pgAdmin3.app` in the root of the source tree, copies the wxWidgets, libpq and OpenSSL libraries into it and signs it ad hoc. With `--enable-appbundle` do not run it with `sudo`: the files it creates in the source tree would belong to root and later builds without `sudo` would fail.
 - `pkg/mac/create-dmg.sh` is optional and creates `pgAdmin3.dmg` from `pgAdmin3.app`.
 
+**Changes**
+
+See [CHANGELOG.md](CHANGELOG.md) for the differences from the original pgAdmin III and the changes in each version of this fork.
+
 **Linux and Windows**
 
 The source can also be built on Linux (and other unix variants) and on Windows. See INSTALL for the instructions for all platforms.
