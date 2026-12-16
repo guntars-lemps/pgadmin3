@@ -169,6 +169,14 @@ void frmMain::OnClose(wxCloseEvent &event)
 	{
 		fr = node->GetData();
 
+		// A registered window may already have been deleted (e.g. a frame closed
+		// while it was still loading); calling Close() on it would crash
+		if (!wxTopLevelWindows.Find(fr))
+		{
+			delete node;
+			continue;
+		}
+
 		// if crashes occur here when closing the app,
 		// some actionFactory::StartDialog returned a wxWindow* (which is registered in frames)
 		// without code to handle OnClose (esp. removing itself with RemoveFrame)
@@ -196,7 +204,9 @@ void frmMain::UpdateAllRecentFiles()
 	while (node)
 	{
 		fr = node->GetData();
-		((frmQuery *)fr)->UpdateRecentFiles(false);
+		// frames also holds edit grids, status and config windows
+		if (dynamic_cast<frmQuery *>(fr))
+			((frmQuery *)fr)->UpdateRecentFiles(false);
 		node = node->GetNext();
 	}
 }
@@ -210,7 +220,9 @@ void frmMain::UpdateAllFavouritesList()
 	while (node)
 	{
 		fr = node->GetData();
-		((frmQuery *)fr)->UpdateFavouritesList();
+		// frames also holds edit grids, status and config windows
+		if (dynamic_cast<frmQuery *>(fr))
+			((frmQuery *)fr)->UpdateFavouritesList();
 		node = node->GetNext();
 	}
 }
@@ -223,7 +235,9 @@ void frmMain::UpdateAllMacrosList()
 	while (node)
 	{
 		fr = node->GetData();
-		((frmQuery *)fr)->UpdateMacrosList();
+		// frames also holds edit grids, status and config windows
+		if (dynamic_cast<frmQuery *>(fr))
+			((frmQuery *)fr)->UpdateMacrosList();
 		node = node->GetNext();
 	}
 }
@@ -235,7 +249,8 @@ void frmMain::OnAction(wxCommandEvent &ev)
 	if (af)
 	{
 		wxWindow *wnd = af->StartDialog(this, currentObject);
-		if (wnd)
+		// don't register a window that was already deleted while starting up
+		if (wnd && wxTopLevelWindows.Find(wnd))
 			AddFrame(wnd);
 	}
 }

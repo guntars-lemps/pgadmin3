@@ -2344,8 +2344,14 @@ void frmQuery::OnExecScript(wxCommandEvent &event)
 
 	// Clear markers and indicators
 	sqlQuery->MarkerDeleteAll(0);
-	sqlQuery->StartStyling(0, 0);
+#if wxCHECK_VERSION(2, 9, 0)
+	// wxWidgets 3.x: SetStyling() would reset the syntax highlighting, clear the indicator only
+	sqlQuery->SetIndicatorCurrent(0);
+	sqlQuery->IndicatorClearRange(0, sqlQuery->GetLength());
+#else
+	sqlQuery->StartStyling(0, wxSTC_INDICS_MASK);
 	sqlQuery->SetStyling(sqlQuery->GetText().Length(), 0);
+#endif
 
 	// Menu stuff to initialize
 	setTools(true);
@@ -2499,8 +2505,14 @@ void frmQuery::execQuery(const wxString &query, int resultToRetrieve, bool singl
 
 	// Clear markers and indicators
 	sqlQuery->MarkerDeleteAll(0);
-	sqlQuery->StartStyling(0, 0);
+#if wxCHECK_VERSION(2, 9, 0)
+	// wxWidgets 3.x: SetStyling() would reset the syntax highlighting, clear the indicator only
+	sqlQuery->SetIndicatorCurrent(0);
+	sqlQuery->IndicatorClearRange(0, sqlQuery->GetLength());
+#else
+	sqlQuery->StartStyling(0, wxSTC_INDICS_MASK);
 	sqlQuery->SetStyling(sqlQuery->GetText().Length(), 0);
+#endif
 
 	if (!sqlQuery->IsChanged())
 		setExtendedTitle();
@@ -2876,7 +2888,9 @@ void frmQuery::OnQueryComplete(pgQueryResultEvent &ev)
 
 				// Set an indicator on the error word (break on any kind of bracket, a space or full stop)
 				int sPos = errPos + selStart - 1, wEnd = 1;
-				sqlQueryExec->StartStyling(sPos, 0);
+#if !wxCHECK_VERSION(2, 9, 0)
+				sqlQueryExec->StartStyling(sPos, wxSTC_INDICS_MASK);
+#endif
 				int c = sqlQueryExec->GetCharAt(sPos + wEnd);
 				size_t len = sqlQueryExec->GetText().Length();
 				while(c != ' ' && c != '(' && c != '{' && c != '[' && c != '.' &&
@@ -2885,7 +2899,13 @@ void frmQuery::OnQueryComplete(pgQueryResultEvent &ev)
 					wEnd++;
 					c = sqlQueryExec->GetCharAt(sPos + wEnd);
 				}
+#if wxCHECK_VERSION(2, 9, 0)
+				// wxWidgets 3.x: SetStyling() would reset the syntax highlighting, set the indicator only
+				sqlQueryExec->SetIndicatorCurrent(0);
+				sqlQueryExec->IndicatorFillRange(sPos, wEnd);
+#else
 				sqlQueryExec->SetStyling(wEnd, wxSTC_INDIC0_MASK);
+#endif
 
 				int line = 0, maxLine = sqlQueryExec->GetLineCount();
 				while (line < maxLine && sqlQueryExec->GetLineEndPosition(line) < errPos + selStart + 1)
