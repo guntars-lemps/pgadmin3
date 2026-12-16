@@ -31,3 +31,5 @@ stamp-h1
 cscope.out
 cscope.files
 tags
+/pgAdmin3.dmg
+*.po~
