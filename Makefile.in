@@ -972,6 +972,8 @@ install-data-hook:
 
 # Fix up the charset so wxWidgets doesn't bleat
 @SPHINX_BUILD_TRUE@	for f in `ls $(help_dir)/docs/en_US/*.html`; do LANG=C sed "s/iso8859_1/iso8859\-1/g" $$f > temp; mv temp $$f; done
+# The files installed above changed the bundle after it was signed, so seal it again
+@APPBUNDLE_TRUE@	if test -x /usr/bin/codesign; then /usr/bin/codesign --force --deep --sign - "$(bundledir)"; fi
 
 # Perform astyle cleanup per rules:
 # * -p - insert space around parenthesis

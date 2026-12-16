@@ -9,13 +9,13 @@ fi
 test -d "$bundle/Contents/Frameworks" || mkdir -p "$bundle/Contents/Frameworks" || exit 1
 
 function CompleteSingleApp() {
-	local bundle=$1 tag=$(basename "$1") todo todo_old fw_relpath lib lib_bn nested_app na_relpath
+	local bundle=$1 tag=$(basename "$1") todo todo_old fw_relpath lib lib_real lib_bn target_file nested_app na_relpath
 
 	echo "Completing app: $bundle"
 	pushd "$bundle" > /dev/null
 
 	#We skip nested apps here - those are treated specially
-	todo=$(file `find ./ -perm +0111 ! -type d ! -path "*.app/*" ! -name "*.app"` | grep -E "Mach-O (i386 )?executable" | awk -F ':| ' '{ORS=" "; print $1}' | uniq)
+	todo=$(file `find ./ -perm +0111 ! -type d ! -path "*.app/*" ! -name "*.app"` | grep -E "Mach-O (i386 |64-bit )?executable" | awk -F ':| ' '{ORS=" "; print $1}' | uniq)
 
 	echo "App: $tag: Found executables: $todo"
 	while test "$todo" != ""; do
@@ -36,25 +36,33 @@ function CompleteSingleApp() {
 				sed -n 's|^.*[[:space:]]\([^[:space:]]*\.dylib\).*$|\1|p' | \
 				egrep -v '^(/usr/lib)|(/System)|@executable_path@' \
 			); do
-				lib_bn="$(basename "$lib")" ;
+				#Skip references that are not absolute paths (the library's own
+				#ID and references which have been rewritten already)
+				case "$lib" in
+					/*) ;;
+					*) continue ;;
+				esac
+
+				#Follow symlinks to the real file and bundle it under its real
+				#name only. Copying the same library under two names makes dyld
+				#load it twice, which crashes the app at startup.
+				lib_real="$lib"
+				while test -L "$lib_real"; do
+					target_file=$(readlink "$lib_real")
+					case "$target_file" in
+						/*) lib_real="$target_file" ;;
+						*) lib_real="$(dirname "$lib_real")/$target_file" ;;
+					esac
+				done
+				lib_bn="$(basename "$lib_real")" ;
 				if ! test -f "Contents/Frameworks/$lib_bn"; then
-                                        target_file=""
-					target_path=""
-					echo "App: $tag: Adding symlink: $lib_bn (because of: $todo_obj)"
-					cp -R "$lib" "Contents/Frameworks/$lib_bn"
-					if ! test -L "Contents/Frameworks/$lib_bn"; then
-						chmod 755 "Contents/Frameworks/$lib_bn"
-					else
-						target_file=$(readlink "$lib")
-						target_path=$(dirname "$lib")/$target_file
-					        echo "App: $tag: Adding symlink target: $target_path"
-						cp "$target_path" "Contents/Frameworks/$target_file"
-						chmod 755 "Contents/Frameworks/$target_file"
-					fi
+					echo "App: $tag: Adding library: $lib_bn (because of: $todo_obj)"
+					cp "$lib_real" "Contents/Frameworks/$lib_bn" || exit 1
+					chmod 755 "Contents/Frameworks/$lib_bn"
 					echo "Rewriting ID in Contents/Frameworks/$lib_bn to $lib_bn"
-                                        install_name_tool \
-                                                -id "$lib_bn" \
-                                                "Contents/Frameworks/$lib_bn" || exit 1
+					install_name_tool \
+						-id "$lib_bn" \
+						"Contents/Frameworks/$lib_bn" || exit 1
 					todo="$todo ./Contents/Frameworks/$lib_bn"
 				fi
 				echo "Rewriting library $lib to @executable_path/$fw_relpath/$lib_bn in $todo_obj"
@@ -62,10 +70,6 @@ function CompleteSingleApp() {
 					"$lib" \
 					"@executable_path/$fw_relpath/$lib_bn" \
 					"$todo_obj" || exit 1
-                                install_name_tool -change \
-                                        "$target_path" \
-                                        "@executable_path/$fw_relpath/$target_file" \
-                                        "$todo_obj" || exit 1
 			done
 		done
 	done
@@ -91,3 +95,14 @@ function CompleteSingleApp() {
 }
 
 CompleteSingleApp "$bundle"
+
+# install_name_tool invalidates the code signatures and Apple Silicon refuses
+# to run unsigned code, so re-sign the whole bundle ad hoc
+if test -x /usr/bin/codesign; then
+	echo "Signing bundle: $bundle"
+	# --deep does not reach the helper programs in SharedSupport, sign them first
+	for helper in $(file `find "$bundle/Contents/SharedSupport" -perm +0111 -type f` | grep "Mach-O" | awk -F ':' '{print $1}'); do
+		/usr/bin/codesign --force --sign - "$helper" || exit 1
+	done
+	/usr/bin/codesign --force --deep --sign - "$bundle" || exit 1
+fi

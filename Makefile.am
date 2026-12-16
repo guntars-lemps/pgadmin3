@@ -78,6 +78,10 @@ if SPHINX_BUILD
 # Fix up the charset so wxWidgets doesn't bleat
 	for f in `ls $(help_dir)/docs/en_US/*.html`; do LANG=C sed "s/iso8859_1/iso8859\-1/g" $$f > temp; mv temp $$f; done
 endif
+if APPBUNDLE
+# The files installed above changed the bundle after it was signed, so seal it again
+	if test -x /usr/bin/codesign; then /usr/bin/codesign --force --deep --sign - "$(bundledir)"; fi
+endif
 
 # Perform astyle cleanup per rules:
 # * -p - insert space around parenthesis
