@@ -315,7 +315,9 @@ wxString pgView::GetSql(ctlTree *browser)
 			       + GetOwnerSql(7, 3, wxT("TABLE ") + GetQuotedFullIdentifier());
 		}
 
-		if (GetConnection()->BackendMinimumVersion(8, 2))
+		if (GetConnection()->BackendMinimumVersion(17, 0))
+			sql += GetGrant(wxT("arwdxtm"), wxT("TABLE ") + GetQuotedFullIdentifier());
+		else if (GetConnection()->BackendMinimumVersion(8, 2))
 			sql += GetGrant(wxT("arwdxt"), wxT("TABLE ") + GetQuotedFullIdentifier());
 		else
 			sql += GetGrant(wxT("arwdRxt"), wxT("TABLE ") + GetQuotedFullIdentifier());

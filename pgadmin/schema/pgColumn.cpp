@@ -659,7 +659,11 @@ pgObject *pgColumnFactory::CreateObjects(pgCollection *coll, ctlTree *browser, c
 
 			if (columns->GetBool(wxT("atthasdef")))
 				column->iSetDefault(columns->GetVal(wxT("defval")));
-			column->iSetStatistics(columns->GetLong(wxT("attstattarget")));
+			// PostgreSQL 17+ stores the default statistics target as NULL instead of -1
+			if (database->BackendMinimumVersion(17, 0) && columns->IsNull(columns->ColNumber(wxT("attstattarget"))))
+				column->iSetStatistics(-1);
+			else
+				column->iSetStatistics(columns->GetLong(wxT("attstattarget")));
 
 			wxString storage = columns->GetVal(wxT("attstorage"));
 			column->iSetStorage(
@@ -702,7 +706,10 @@ pgObject *pgColumnFactory::CreateObjects(pgCollection *coll, ctlTree *browser, c
 				column->iSetInheritedTableName(it->second);
 
 			column->iSetIsLocal(columns->GetBool(wxT("attislocal")));
-			column->iSetAttstattarget(columns->GetLong(wxT("attstattarget")));
+			if (database->BackendMinimumVersion(17, 0) && columns->IsNull(columns->ColNumber(wxT("attstattarget"))))
+				column->iSetAttstattarget(-1);
+			else
+				column->iSetAttstattarget(columns->GetLong(wxT("attstattarget")));
 			if (database->BackendMinimumVersion(8, 5))
 			{
 				wxString str = columns->GetVal(wxT("attoptions"));

@@ -349,6 +349,16 @@ void dlgSearchObject::OnSearch(wxCommandEvent &ev)
 	wxString databasePath = parent->GetNodePath(currentdb->GetDatabase()->GetId());
 	wxString searchSQL = wxT("SELECT * FROM ( ");
 
+	// PostgreSQL 18+ stores NOT NULL constraints in pg_constraint; they are not shown in the browser
+	wxString conNotNull;
+	if (currentdb->BackendMinimumVersion(18, 0))
+		conNotNull = wxT(" where c.contype <> 'n' ");
+
+	// pg_proc.proisagg was replaced by prokind in PostgreSQL 11
+	wxString procNotAgg = wxT("p_.proisagg = false");
+	if (currentdb->BackendMinimumVersion(11, 0))
+		procNotAgg = wxT("p_.prokind <> 'a'");
+
 	bool nextMode = false;
 	// search names
 	if (chkNames->GetValue())
@@ -409,7 +419,7 @@ void dlgSearchObject::OnSearch(wxCommandEvent &ev)
 		             wxT("	select 'Constraints', case when tf.relname is null then c.conname else c.conname || ' -> ' || tf.relname end, ':Schemas/' || n.nspname||'/:Tables/'||t.relname||'/:Constraints/'||case when tf.relname is null then c.conname else c.conname || ' -> ' || tf.relname end, n.nspname from pg_constraint c    ")
 		             wxT("	left join pg_class t on c.conrelid = t.oid  ")
 		             wxT("	left join pg_class tf on c.confrelid = tf.oid  ")
-		             wxT("	left join pg_namespace n on t.relnamespace = n.oid 						 ")
+		             wxT("	left join pg_namespace n on t.relnamespace = n.oid 						 ") + conNotNull +
 		             wxT("	union  ")
 		             wxT("	select 'Rules', r.rulename, ':Schemas/' || n.nspname||case when t.relkind in ('v','m') then '/:Views/' else '/:Tables/' end||t.relname||'/:Rules/'|| r.rulename, n.nspname from pg_rewrite r  ")
 		             wxT("	left join pg_class t on r.ev_class = t.oid  ")
@@ -651,7 +661,8 @@ void dlgSearchObject::OnSearch(wxCommandEvent &ev)
 		             wxT("       ':Schemas/' || n.nspname || '/' ||")
 		             wxT("         case when p_t.typname = 'trigger' then ':Trigger Functions/' else ':Functions/' end || p_.proname AS path, n.nspname")
 		             wxT("  from ") + pd +
-		             wxT("  join pg_proc p_  on pd.relname = 'pg_proc' and pd.objoid = p_.oid and p_.proisagg = false")
+		             wxT("  join pg_proc p_  on pd.relname = 'pg_proc' and pd.objoid = p_.oid and ") + procNotAgg +
+		             wxT(" ")
 		             wxT("	left join pg_type p_t on p_.prorettype = p_t.oid")
 		             wxT("	left join pg_namespace n on p_.pronamespace = n.oid")
 		             wxT("	union")
@@ -680,7 +691,7 @@ void dlgSearchObject::OnSearch(wxCommandEvent &ev)
 		             wxT("  join pg_constraint c on pd.relname = 'pg_constraint' and pd.objoid = c.oid")
 		             wxT("	left join pg_class t on c.conrelid = t.oid")
 		             wxT("	left join pg_class tf on c.confrelid = tf.oid")
-		             wxT("	left join pg_namespace n on t.relnamespace = n.oid")
+		             wxT("	left join pg_namespace n on t.relnamespace = n.oid") + conNotNull +
 		             wxT("	union")
 		             wxT("  select 'Rules', r.rulename, ':Schemas/' || n.nspname||case when t.relkind in ('v','m') then '/:Views/' else '/:Tables/' end||t.relname||'/:Rules/'|| r.rulename, n.nspname")
 		             wxT("	from ") + pd +

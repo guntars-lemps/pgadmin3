@@ -338,13 +338,18 @@ void dlgAggregate::OnChangeType(wxCommandEvent &ev)
 	// If there are no input_types specified, assume "ANY" for a count(*) style aggregate.
 	if (lstInputTypes->GetItemCount() > 0 && cbStateType->GetGuessedSelection() >= 0)
 	{
+		// pg_proc.proisagg was replaced by prokind in PostgreSQL 11
+		wxString notAgg = wxT("proisagg = FALSE");
+		if (connection->BackendMinimumVersion(11, 0))
+			notAgg = wxT("prokind <> 'a'");
+
 		set = connection->ExecuteSet(
 		          wxT("SELECT proname, nspname, prorettype\n")
 		          wxT("  FROM pg_proc p\n")
 		          wxT("  JOIN pg_type t ON t.oid=p.prorettype\n")
 		          wxT("  JOIN pg_namespace n ON n.oid=pronamespace\n")
 		          wxT(" WHERE prorettype = ") + GetTypeOid(cbStateType->GetGuessedSelection() + 1) +
-		          wxT("\n   AND proisagg = FALSE")
+		          wxT("\n   AND ") + notAgg +
 		          wxT("\n   AND proargtypes = '") + GetTypeOid(cbStateType->GetGuessedSelection() + 1) + wxT(" ") + GetInputTypesOidList() + wxT("'"));
 
 		if (set)
@@ -368,7 +373,7 @@ void dlgAggregate::OnChangeType(wxCommandEvent &ev)
 		          wxT("  FROM pg_proc p\n")
 		          wxT("  JOIN pg_type t ON t.oid=p.prorettype\n")
 		          wxT("  JOIN pg_namespace n ON n.oid=pronamespace\n")
-		          wxT(" WHERE proisagg = FALSE")
+		          wxT(" WHERE ") + notAgg +
 		          wxT("\n   AND proargtypes = '") + GetTypeOid(cbStateType->GetGuessedSelection() + 1) + wxT("'"));
 
 		if (set)

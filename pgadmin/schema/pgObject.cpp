@@ -352,6 +352,9 @@ void pgObject::ShowDependency(pgDatabase *db, ctlListView *list, const wxString 
 							case 'x':
 								depFactory = &excludeFactory;
 								break;
+							case 'n':   // NOT NULL constraint (PostgreSQL 18+); shown as column property
+								set->MoveNext();
+								continue;
 							default:
 								break;
 						}
@@ -941,6 +944,7 @@ wxString pgObject::GetPrivilegeGrant(const wxString &allPattern, const wxString 
 		AppendRight(rights, acl, 'U', wxT("USAGE"), column);
 		AppendRight(rights, acl, 'C', wxT("CREATE"), column);
 		AppendRight(rights, acl, 'T', wxT("TEMPORARY"), column);
+		AppendRight(rights, acl, 'm', wxT("MAINTAIN"), column);
 	}
 	wxString grant;
 	if (rights.IsNull())
