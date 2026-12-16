@@ -4,6 +4,13 @@ This file lists the changes made in this fork of pgAdmin III. The history of
 the original pgAdmin III project, up to version 1.22, is in the file
 [CHANGELOG](CHANGELOG).
 
+## 1.25.0b (in development)
+
+### Fixes
+
+- Fixed an assertion alert when selecting a table the user has no privileges
+  on (the row count query fails).
+
 ## 1.24.0 (2026-12-16)
 
 ### PostgreSQL support

@@ -946,9 +946,13 @@ void pgTable::UpdateRows()
 	pgSet *props = ExecuteSet(wxT("SELECT count(*) AS rows FROM ONLY ") + GetQuotedFullIdentifier());
 	if (props)
 	{
-		rows = props->GetLongLong(0);
+		// the set is empty if the query failed, e.g. no privileges on the table
+		if (props->NumRows() > 0 && props->NumCols() > 0)
+		{
+			rows = props->GetLongLong(0);
+			rowsCounted = true;
+		}
 		delete props;
-		rowsCounted = true;
 	}
 }
 

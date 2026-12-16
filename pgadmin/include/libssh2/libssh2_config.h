@@ -171,7 +171,7 @@
 #define PACKAGE_NAME "pgadmin3"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "pgadmin3 1.24.0"
+#define PACKAGE_STRING "pgadmin3 1.25.0b"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "pgadmin3"
@@ -180,7 +180,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "1.24.0"
+#define PACKAGE_VERSION "1.25.0b"
 
 /* If using the C implementation of alloca, define if you know the
    direction of stack growth for your system; otherwise it will be
@@ -194,7 +194,7 @@
 #define STDC_HEADERS 1
 
 /* Version number of package */
-#define VERSION "1.24.0"
+#define VERSION "1.25.0b"
 
 /* Define WORDS_BIGENDIAN to 1 if your processor stores words with the most
    significant byte first (like Motorola and SPARC, unlike Intel). */
